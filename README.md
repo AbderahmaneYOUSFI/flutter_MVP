@@ -4,6 +4,8 @@ Application Flutter permettant de s'inscrire à des activités : consulter la li
 
 Les données sont stockées dans **Firebase Cloud Firestore**.
 
+L'application a été testée sur un vrai téléphone Android (**OnePlus 10**, Android 15) : voir les [captures d'écran](#8-captures-décran) et les [tests réalisés](#9-tests-réalisés-sur-téléphone).
+
 ---
 
 ## 1. Comptes de test
@@ -146,6 +148,8 @@ Quelques choix :
 ### US#6 – Ajout d'une activité (IA)
 - Bouton **Ajouter une activité** sur le profil, qui ouvre un formulaire : image, titre, catégorie, lieu, nombre de personnes maximum, prix (clavier numérique, chiffres uniquement), et un bouton **Valider**.
 - La **catégorie n'est pas éditable** : elle est remplie automatiquement quand l'image est choisie.
+- Pendant l'analyse de l'image, le champ catégorie affiche « Analyse en cours... ». Tant que l'analyse n'est pas terminée, le bouton **Valider** n'enregistre rien (message dans la console), pour ne pas sauvegarder une activité sans vraie catégorie. Même chose si un champ du formulaire est vide.
+- Le nombre de personnes maximum et le prix utilisent le clavier numérique et n'acceptent que des chiffres ; ils sont enregistrés comme des **nombres** dans Firestore.
 
 #### Comment fonctionne la partie IA
 
@@ -166,16 +170,22 @@ Le sujet parle d'image « uploadée ». La solution habituelle serait Firebase S
 
 #### Images utilisées pour tester l'IA
 
-| Image | Catégorie obtenue |
-|---|---|
-| _à compléter_ | |
+Test réalisé sur le OnePlus 10, labels relevés dans la console :
+
+| Image | Labels renvoyés par ML Kit (confiance) | Catégorie obtenue |
+|---|---|---|
+| Photo prise depuis un hublot d'avion (ciel, nuages, aile) | `Sky (0.95)`, `Wing (0.92)`, `Aviation (0.81)`, `Airplane (0.66)`, `Aircraft (0.64)`, `Flap (0.64)`, `Aerospace engineering (0.59)`, `Mountain (0.56)`, `Vehicle (0.52)` | **Nature** |
+
+Le label le plus sûr, `Sky`, contient le mot-clé `sky` associé à la catégorie Nature : c'est donc cette catégorie qui est retenue. Cet exemple montre aussi la limite de l'approche par mots-clés (voir [Limites connues](#7-limites-connues)) : l'image contient un avion, mais c'est le ciel qui l'emporte car il a la meilleure confiance.
+
+Les catégories possibles sont `Sport`, `Shopping`, `Culture`, `Nature`, `Restauration` et `Autre` (aucune correspondance). La liste complète des mots-clés de chaque catégorie se trouve dans `category_detector.dart`.
 
 ---
 
 ## 6. Installation et lancement
 
 ### Prérequis
-- Flutter (testé avec Flutter 3.47 / Dart 3.13)
+- Flutter (testé avec Flutter 3.47.7 stable / Dart 3.13)
 - Un émulateur ou un téléphone **Android** (ML Kit ne fonctionne pas sur le web)
 - Un projet Firebase avec **Cloud Firestore** activé
 
@@ -192,12 +202,36 @@ Dans la console Firebase, créer une base Firestore (en mode test pour le TP) pu
 - la collection `users` avec les documents `user1` et `user2` (voir le modèle de données ci-dessus) ;
 - la collection `activities` avec quelques activités (le champ `image` contient l'URL d'une image).
 
+Points d'attention lors de la saisie dans la console :
+- les noms de champs doivent être écrits exactement comme dans le modèle (`postalCode`, `maxPeople`… en respectant les majuscules) ;
+- dans `users`, tous les champs sont de type **string** (y compris `postalCode`, pour garder le `0` de `06000`) ;
+- dans `activities`, `maxPeople` et `price` doivent être de type **number** ;
+- la sous-collection `cart` n'a pas besoin d'être créée : elle apparaît au premier ajout au panier ;
+- en mode test, les règles Firestore expirent au bout de 30 jours : si l'application ne charge plus rien, il faut les prolonger dans l'onglet **Règles**.
+
 ### Lancement
 
 ```bash
 flutter pub get
 flutter run
 ```
+
+### Lancer sur un téléphone Android
+1. Activer le mode développeur : **Paramètres → À propos du téléphone**, appuyer 7 fois sur **Numéro de build**.
+2. Dans **Options pour les développeurs**, activer **Débogage USB**.
+3. Brancher le téléphone en USB (câble qui transfère les données), accepter **Autoriser le débogage USB**.
+4. Vérifier que le téléphone est détecté avec `flutter devices`, puis lancer `flutter run`.
+
+Le premier lancement prend quelques minutes (compilation Gradle), les suivants sont beaucoup plus rapides. L'application reste ensuite installée sur le téléphone.
+
+### Dépendances principales
+
+| Package | Rôle |
+|---|---|
+| `firebase_core` | initialisation de Firebase |
+| `cloud_firestore` | lecture / écriture dans la base Firestore |
+| `image_picker` | choix d'une image dans la galerie (US#6) |
+| `google_mlkit_image_labeling` | détection des labels de l'image sur le téléphone (US#6) |
 
 ---
 
@@ -207,3 +241,54 @@ flutter run
 - Le prix est un nombre entier, car le sujet demande que le champ n'accepte que des chiffres.
 - La détection de catégorie dépend des labels génériques de ML Kit et d'une liste de mots-clés : une image ambiguë peut tomber dans la mauvaise catégorie ou dans `Autre`. Un modèle entraîné spécifiquement sur nos catégories (par exemple avec Teachable Machine) donnerait de meilleurs résultats.
 - L'application a été pensée et testée pour Android uniquement.
+- En cas d'échec de connexion, seul un message est affiché dans la console : c'est le minimum demandé par le critère d'acceptance #5 de l'US#1, il n'y a pas de message à l'écran.
+- Une même activité ne peut être qu'une seule fois dans le panier : l'ajouter à nouveau ne crée pas de doublon.
+- Les images ajoutées depuis l'application sont stockées en base64 dans Firestore (voir US#6), ce qui limite leur taille.
+
+---
+
+## 8. Captures d'écran
+
+Captures prises sur le OnePlus 10, connecté avec `user1`.
+
+| Login (US#1) | Liste des activités (US#2) | Détail (US#3) |
+|---|---|---|
+| <img src="docs/screenshots/1_login.png" width="220"> | <img src="docs/screenshots/2_activites.png" width="220"> | <img src="docs/screenshots/3_detail.png" width="220"> |
+
+| Panier (US#4) | Profil (US#5) | Nouvelle activité (US#6) |
+|---|---|---|
+| <img src="docs/screenshots/4_panier.png" width="220"> | <img src="docs/screenshots/5_profil.png" width="220"> | <img src="docs/screenshots/6_ajout.png" width="220"> |
+
+---
+
+## 9. Tests réalisés sur téléphone
+
+### Appareil utilisé
+
+| | |
+|---|---|
+| Téléphone | OnePlus 10 (modèle CPH2415) |
+| Système | Android 15 (API 35) |
+| Écran | 1080 × 2412 |
+| Build | debug, installé en USB avec `flutter run` |
+| Flutter | 3.47.7 stable |
+
+### Scénarios testés
+
+| US | Scénario | Résultat |
+|---|---|---|
+| US#1 | Connexion avec `user1` / `password1` puis `user2` / `password2` | ✅ redirection vers la liste des activités |
+| US#1 | Connexion avec un mauvais mot de passe | ✅ on reste sur la page, `Connexion refusée pour "user1"` dans la console |
+| US#2 | Affichage de la liste depuis Firestore (image, titre, lieu, prix) | ✅ |
+| US#2 | L'onglet courant est coloré différemment (orange) | ✅ |
+| US#3 | Clic sur une activité : image, titre, catégorie, lieu, nombre de personnes max, prix | ✅ |
+| US#3 | « Ajouter au panier » | ✅ message « Ajouté au panier », activité visible dans le panier |
+| US#3 | « Retour » | ✅ retour à la liste |
+| US#4 | Panier avec 2 activités (10 € + 45 €) | ✅ total affiché : 55,00 € |
+| US#4 | Suppression d'une activité avec la croix | ✅ l'activité disparaît, total mis à jour (10,00 €) |
+| US#4 | Panier de `user2` | ✅ vide : chaque utilisateur a son propre panier |
+| US#5 | Affichage du profil de `user1` puis de `user2` | ✅ données correctes, login non modifiable |
+| US#5 | Modification de la ville + « Valider », changement d'onglet puis retour | ✅ message « Profil enregistré », la valeur est conservée en base |
+| US#5 | « Se déconnecter » | ✅ retour à la page de login |
+| US#6 | Bouton « Ajouter une activité » sur le profil | ✅ ouverture du formulaire |
+| US#6 | Choix d'une image dans la galerie | ✅ catégorie remplie automatiquement par ML Kit (voir [tableau des images testées](#images-utilisées-pour-tester-lia)) |
