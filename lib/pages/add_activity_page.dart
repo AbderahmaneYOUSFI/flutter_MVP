@@ -61,6 +61,7 @@ class _AddActivityPageState extends State<AddActivityPage> {
 
   Future<void> _save() async {
     if (_image == null ||
+        _categoryController.text == 'Analyse en cours...' ||
         _titleController.text.isEmpty ||
         _locationController.text.isEmpty ||
         _maxPeopleController.text.isEmpty ||

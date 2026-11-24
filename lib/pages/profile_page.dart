@@ -117,7 +117,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   controller: _postalCodeController,
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: const InputDecoration(labelText: 'Code postal'),
+                  decoration: const InputDecoration(labelText: 'Code Postal'),
                 ),
                 TextField(
                   controller: _cityController,
