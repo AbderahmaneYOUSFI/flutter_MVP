@@ -19,14 +19,17 @@ class ActivitiesPage extends StatelessWidget {
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             debugPrint('Erreur chargement activités : ${snapshot.error}');
-            return const Center(child: Text('Impossible de charger les activités'));
+            return const Center(
+              child: Text('Impossible de charger les activités'),
+            );
           }
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
 
-          final activities =
-              snapshot.data!.docs.map(Activity.fromFirestore).toList();
+          final activities = snapshot.data!.docs
+              .map(Activity.fromFirestore)
+              .toList();
 
           return ListView.builder(
             itemCount: activities.length,

@@ -29,9 +29,8 @@ class ActivityDetailPage extends StatelessWidget {
             'price': activity.price,
           });
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Ajouté au panier')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Ajouté au panier')));
       }
     } catch (e) {
       debugPrint('Erreur ajout panier : $e');
@@ -55,7 +54,10 @@ class ActivityDetailPage extends StatelessWidget {
             height: 220,
           ),
           const SizedBox(height: 16),
-          Text(activity.title, style: Theme.of(context).textTheme.headlineSmall),
+          Text(
+            activity.title,
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
           const SizedBox(height: 8),
           Text('Catégorie : ${activity.category}'),
           Text('Lieu : ${activity.location}'),

@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'add_activity_page.dart';
 import 'login_page.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -65,9 +66,8 @@ class _ProfilePageState extends State<ProfilePage> {
         'city': _cityController.text,
       });
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Profil enregistré')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Profil enregistré')));
       }
     } catch (e) {
       debugPrint('Erreur sauvegarde profil : $e');
@@ -124,6 +124,17 @@ class _ProfilePageState extends State<ProfilePage> {
                   decoration: const InputDecoration(labelText: 'Ville'),
                 ),
                 const SizedBox(height: 16),
+                Center(
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const AddActivityPage(),
+                      ),
+                    ),
+                    child: const Text('Ajouter une activité'),
+                  ),
+                ),
                 Center(
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
