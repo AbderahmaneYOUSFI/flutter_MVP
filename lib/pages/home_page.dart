@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'activities_page.dart';
 import 'cart_page.dart';
+import 'profile_page.dart';
 
 class HomePage extends StatefulWidget {
   final String login;
@@ -20,7 +21,7 @@ class _HomePageState extends State<HomePage> {
     final pages = [
       ActivitiesPage(login: widget.login),
       CartPage(login: widget.login),
-      const SizedBox(), // profil (US#5)
+      ProfilePage(login: widget.login),
     ];
 
     return Scaffold(
