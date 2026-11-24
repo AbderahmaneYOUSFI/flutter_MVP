@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../models/activity.dart';
 import '../widgets/activity_image.dart';
+import 'activity_detail_page.dart';
 
 class ActivitiesPage extends StatelessWidget {
   final String login;
@@ -41,6 +42,13 @@ class ActivitiesPage extends StatelessWidget {
                   title: Text(activity.title),
                   subtitle: Text(activity.location),
                   trailing: Text('${activity.price.toStringAsFixed(2)} €'),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          ActivityDetailPage(activity: activity, login: login),
+                    ),
+                  ),
                 ),
               );
             },
