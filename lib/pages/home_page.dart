@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'activities_page.dart';
+import 'cart_page.dart';
 
 class HomePage extends StatefulWidget {
   final String login;
@@ -18,7 +19,7 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final pages = [
       ActivitiesPage(login: widget.login),
-      const SizedBox(), // panier (US#4)
+      CartPage(login: widget.login),
       const SizedBox(), // profil (US#5)
     ];
 
