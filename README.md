@@ -6,6 +6,18 @@ Les données sont stockées dans **Firebase Cloud Firestore**.
 
 L'application a été testée sur un vrai téléphone Android (**OnePlus 10**, Android 15) : voir les [captures d'écran](#8-captures-décran) et les [tests réalisés](#9-tests-réalisés-sur-téléphone).
 
+**Sommaire**
+
+1. [Comptes de test](#1-comptes-de-test)
+2. [Ce qui a été réalisé](#2-ce-qui-a-été-réalisé)
+3. [Démarche de travail](#3-démarche-de-travail)
+4. [Modèle de données (Firestore)](#4-modèle-de-données-firestore)
+5. [Détail par User Story](#5-détail-par-user-story)
+6. [Installation et lancement](#6-installation-et-lancement)
+7. [Limites connues](#7-limites-connues)
+8. [Captures d'écran](#8-captures-décran)
+9. [Tests réalisés sur téléphone](#9-tests-réalisés-sur-téléphone)
+
 ---
 
 ## 1. Comptes de test
@@ -28,7 +40,7 @@ L'application a été testée sur un vrai téléphone Android (**OnePlus 10**, A
 | US#5 – [MVP] Profil utilisateur | Fait |
 | US#6 – Ajouter une nouvelle activité (IA) | Fait |
 
-Je me suis volontairement limité à ce que demandent les critères d'acceptance. Le sujet parle d'un **MVP** : l'idée est d'obtenir un produit qui fonctionne avec le minimum d'effort, donc je n'ai ajouté ni écran, ni bouton, ni option qui ne soit pas demandé (pas d'inscription, pas de paiement, pas de filtre, etc.).
+Je me suis volontairement limité à ce que demandent les critères d'acceptance. Le sujet parle d'un **MVP** : l'idée est d'obtenir un produit qui fonctionne avec le minimum d'effort, donc je n'ai ajouté ni écran, ni bouton, ni option qui ne soit pas demandé (pas d'inscription, pas de paiement, pas de filtre, etc.). Les seuls petits ajouts sont deux messages de confirmation en bas de l'écran (« Ajouté au panier » et « Profil enregistré »), qui ne sont pas des boutons.
 
 ---
 
@@ -122,47 +134,101 @@ Quelques choix :
 
 ## 5. Détail par User Story
 
+Pour chaque critère d'acceptance, j'indique comment je l'ai réalisé et dans quel fichier (tous les fichiers sont dans `lib/pages/` sauf mention contraire).
+
 ### US#1 – Login
-- AppBar avec le nom de l'application, champs **Login** et **Password** (obfusqué), bouton **Se connecter**.
-- Si les champs sont vides, ou si l'utilisateur n'existe pas / le mot de passe est faux, un message est affiché dans la console (`debugPrint`) et on reste sur la page. Les appels à Firestore sont dans un `try/catch` pour que l'application ne plante pas.
+
+| Critère | Réalisation | Fichier |
+|---|---|---|
+| #1 headerBar + 2 champs + 1 bouton | `main.dart` ouvre directement `LoginPage`, qui a une `AppBar` avec le nom de l'application « MIAGED », deux `TextField` et un `ElevatedButton` | `lib/main.dart`, `login_page.dart` |
+| #2 Champs Login et Password | Libellés `Login` et `Password` | `login_page.dart` |
+| #3 Password obfusqué | `obscureText: true` | `login_page.dart` |
+| #4 Libellé « Se connecter » | Texte du bouton | `login_page.dart` |
+| #5 Vérification en base | Lecture du document `users/<login>` puis comparaison du champ `password`. Si c'est bon, `pushReplacement` vers la page d'accueil (on ne peut pas revenir au login avec le bouton retour). Sinon, `debugPrint('Connexion refusée pour "<login>"')` et on reste sur la page. L'appel Firestore est dans un `try/catch` | `login_page.dart` |
+| #6 Champs vides | Si un des champs est vide, on affiche `Connexion : login ou mot de passe vide` dans la console et on ne fait pas de requête | `login_page.dart` |
 
 ### US#2 – Liste des activités
-- `BottomNavigationBar` avec **Activités**, **Panier** et **Profil**. L'onglet courant a une couleur différente (orange).
-- Liste déroulante (`ListView`) avec image, titre, lieu et prix, récupérés depuis la collection `activities`.
-- Un clic sur une activité ouvre son détail.
+
+| Critère | Réalisation | Fichier |
+|---|---|---|
+| #1 BottomNavigationBar à 3 entrées | `BottomNavigationBar` avec **Activités** (`Icons.local_activity`), **Panier** (`Icons.shopping_basket`) et **Profil** (`Icons.person`) | `home_page.dart` |
+| #2 Entrée courante d'une autre couleur | `selectedItemColor: Colors.orange` : l'icône et le texte de l'onglet courant sont orange, les autres restent gris. L'onglet de départ est Activités | `home_page.dart` |
+| #3 Liste déroulante | `ListView.builder` | `activities_page.dart` |
+| #4 Image, titre, lieu, prix | Chaque ligne est un `ListTile` : image à gauche (widget `ActivityImage`), titre, lieu en sous-titre, prix à droite | `activities_page.dart`, `lib/widgets/activity_image.dart` |
+| #5 Clic → détail | `onTap` ouvre `ActivityDetailPage` avec l'activité cliquée | `activities_page.dart` |
+| #6 Données de la base | `StreamBuilder` sur la collection `activities`, chaque document est converti avec `Activity.fromFirestore` | `activities_page.dart`, `lib/models/activity.dart` |
 
 ### US#3 – Détail
-- Image, titre, catégorie, lieu, nombre de personnes maximum, prix.
-- Bouton **Retour** et bouton **Ajouter au panier** (écriture dans `users/<login>/cart`).
+
+| Critère | Réalisation | Fichier |
+|---|---|---|
+| #1 Image, titre, catégorie, lieu, nb de personnes max, prix | Affichés les uns sous les autres | `activity_detail_page.dart` |
+| #2 Bouton « Retour » | `Navigator.pop` vers la liste. J'ai enlevé la flèche automatique de l'`AppBar` (`automaticallyImplyLeading: false`) pour n'avoir que ce bouton | `activity_detail_page.dart` |
+| #2 Bouton « Ajouter au panier » | Écrit l'activité dans `users/<login>/cart/<id de l'activité>` (image, titre, lieu, prix) | `activity_detail_page.dart` |
 
 ### US#4 – Panier
-- Liste des activités du panier (image, titre, lieu, prix) et **total général**.
-- Une croix à droite de chaque activité la retire du panier, le total se met à jour.
-- Aucun autre bouton (pas de paiement).
+
+| Critère | Réalisation | Fichier |
+|---|---|---|
+| #1 Liste du panier de l'utilisateur (image, titre, lieu, prix) | `StreamBuilder` sur `users/<login>/cart` : chaque utilisateur voit uniquement son panier | `cart_page.dart` |
+| #2 Total général | Somme des champs `price` des documents du panier, affichée en bas de la page | `cart_page.dart` |
+| #3 Croix à droite qui retire l'activité | `IconButton` avec `Icons.close` en `trailing`, qui supprime le document dans Firestore. Grâce au `StreamBuilder`, la liste et le total se mettent à jour tout seuls | `cart_page.dart` |
+| #4 Aucun autre bouton | La page ne contient que les croix (l'`AppBar` n'a aucune action) | `cart_page.dart` |
 
 ### US#5 – Profil
-- Login en lecture seule, password obfusqué, anniversaire, adresse, code postal (clavier numérique, chiffres uniquement), ville.
-- Bouton **Valider** (dans l'AppBar, comme sur la maquette) qui enregistre en base.
-- Bouton **Se déconnecter** qui ramène à la page de login (la pile de navigation est vidée pour ne pas pouvoir revenir en arrière).
+
+| Critère | Réalisation | Fichier |
+|---|---|---|
+| #1 Données récupérées en base | Lecture du document `users/<login>` à l'ouverture de l'onglet Profil | `profile_page.dart` |
+| #2 Login readonly | `readOnly: true` | `profile_page.dart` |
+| #2 Password obfusqué | `obscureText: true` | `profile_page.dart` |
+| #2 Anniversaire, adresse, ville | Champs texte simples | `profile_page.dart` |
+| #2 Code postal | `keyboardType: TextInputType.number` (clavier numérique) et `FilteringTextInputFormatter.digitsOnly` (refuse tout ce qui n'est pas un chiffre, même en collant du texte) | `profile_page.dart` |
+| #3 Bouton « Valider » | Dans l'`AppBar`, comme sur la maquette du sujet : `update` du document `users/<login>` | `profile_page.dart` |
+| #4 Bouton « Se déconnecter » | `pushAndRemoveUntil` vers `LoginPage` : la pile de navigation est vidée, on ne peut pas revenir dans l'application avec le bouton retour | `profile_page.dart` |
 
 ### US#6 – Ajout d'une activité (IA)
-- Bouton **Ajouter une activité** sur le profil, qui ouvre un formulaire : image, titre, catégorie, lieu, nombre de personnes maximum, prix (clavier numérique, chiffres uniquement), et un bouton **Valider**.
-- La **catégorie n'est pas éditable** : elle est remplie automatiquement quand l'image est choisie.
+
+| Critère | Réalisation | Fichier |
+|---|---|---|
+| #1 Bouton sur le profil | Bouton **Ajouter une activité** qui ouvre `AddActivityPage` | `profile_page.dart` |
+| #2 Image | Zone grise « Choisir une image » : au clic, choix d'une image dans la galerie avec `image_picker` | `add_activity_page.dart` |
+| #2 Titre, lieu | Champs texte | `add_activity_page.dart` |
+| #2 Catégorie non éditable et automatique | Champ en `readOnly: true`, rempli par `CategoryDetector.detect` dès que l'image est choisie (voir plus bas) | `add_activity_page.dart`, `lib/services/category_detector.dart` |
+| #2 Nombre de personnes maximum | Clavier numérique et chiffres uniquement (pas demandé par le sujet, mais sinon la conversion en nombre pourrait échouer) | `add_activity_page.dart` |
+| #2 Prix | `keyboardType: TextInputType.number` et `FilteringTextInputFormatter.digitsOnly` | `add_activity_page.dart` |
+| #3 Bouton « Valider » | Ajoute un document dans la collection `activities`, puis revient au profil. La nouvelle activité apparaît directement dans la liste | `add_activity_page.dart` |
+
+Quelques précisions :
 - Pendant l'analyse de l'image, le champ catégorie affiche « Analyse en cours... ». Tant que l'analyse n'est pas terminée, le bouton **Valider** n'enregistre rien (message dans la console), pour ne pas sauvegarder une activité sans vraie catégorie. Même chose si un champ du formulaire est vide.
-- Le nombre de personnes maximum et le prix utilisent le clavier numérique et n'acceptent que des chiffres ; ils sont enregistrés comme des **nombres** dans Firestore.
+- Si l'analyse de l'image échoue (erreur ML Kit), la catégorie vaut `Autre` et l'erreur est affichée dans la console.
+- Le nombre de personnes maximum et le prix sont enregistrés comme des **nombres entiers** dans Firestore.
 
 #### Comment fonctionne la partie IA
 
-J'ai utilisé **Google ML Kit – Image Labeling** (package `google_mlkit_image_labeling`). Le modèle tourne directement sur le téléphone : il n'y a pas de clé d'API ni de connexion à un service externe.
+J'ai utilisé **Google ML Kit – Image Labeling** (package `google_mlkit_image_labeling`, version 1.0.3), avec le modèle de base fourni par ML Kit. Le modèle tourne directement sur le téléphone : il n'y a pas de clé d'API ni de connexion à un service externe.
 
-ML Kit ne connaît pas nos catégories : il renvoie une liste de « labels » en anglais avec un score de confiance (par exemple `Pizza (0.92)`, `Food (0.88)`). J'ai donc ajouté une étape de correspondance (`category_detector.dart`) :
+ML Kit ne connaît pas nos catégories : il renvoie une liste de « labels » en anglais avec un score de confiance (par exemple `Pizza (0.92)`, `Food (0.88)`). J'ai donc ajouté une étape de correspondance dans `lib/services/category_detector.dart` :
 
-1. on garde les labels avec une confiance ≥ 0.5 ;
+1. ML Kit ne renvoie que les labels avec une confiance ≥ 0.5 (`confidenceThreshold: 0.5`) ;
 2. on les trie du plus sûr au moins sûr ;
-3. pour chaque label, on regarde s'il contient un mot-clé associé à une catégorie (`Sport`, `Shopping`, `Culture`, `Nature`, `Restauration`) ;
+3. pour chaque label, on le passe en minuscules et on le découpe en mots (`Aerospace engineering` → `aerospace`, `engineering`), puis on regarde si un de ces mots fait partie des mots-clés d'une catégorie ;
 4. la première correspondance trouvée donne la catégorie. Si aucune ne correspond, la catégorie vaut `Autre`.
 
-Les labels détectés sont affichés dans la console, ce qui m'a servi à ajuster la liste de mots-clés pendant les tests.
+Correspondance entre les labels et les catégories (mots-clés recopiés de `category_detector.dart`) :
+
+| Catégorie | Mots-clés |
+|---|---|
+| Sport | sport, sports, team, stadium, ball, football, soccer, basketball, tennis, swimming, surfing, surfboard, skiing, ski, snowboarding, skateboard, bicycle, cycling, racing, running, gym, rafting, climbing, kayak, helmet |
+| Shopping | shopping, shop, store, mall, market, bag, handbag, clothing, shoe, jacket, jeans, dress, sunglasses, outerwear, jewellery, jewelry, shelf |
+| Culture | museum, statue, sculpture, painting, art, monument, church, temple, castle, concert, musical, theatre, comics, poster |
+| Nature | mountain, beach, lake, forest, tree, sky, flower, river, sea, waterfall, garden, park, plant, cliff, hiking |
+| Restauration | food, cuisine, dish, restaurant, pizza, burger, cheeseburger, cake, coffee, wine, drink, meal, bento, fruit, bread |
+| Autre | aucun label ne correspond |
+
+Si un même label correspond à plusieurs catégories, c'est la première dans l'ordre du tableau qui est retenue.
+
+Les labels détectés sont affichés dans la console (`Labels ML Kit : ...`), ce qui m'a servi à ajuster la liste de mots-clés pendant les tests.
 
 #### Stockage de l'image
 
@@ -191,14 +257,16 @@ Les catégories possibles sont `Sport`, `Shopping`, `Culture`, `Nature`, `Restau
 
 ### Configuration Firebase
 
-Le fichier `lib/firebase_options.dart` doit être généré pour votre projet Firebase :
+Le dépôt contient déjà la configuration de mon projet Firebase (`lib/firebase_options.dart` et `android/app/google-services.json`). L'application se connecte donc directement à ma base Firestore, où les comptes `user1` et `user2` et les activités existent déjà : il n'y a rien à configurer pour la tester.
+
+Pour utiliser un autre projet Firebase, il faut régénérer ces deux fichiers (il faut avoir installé la Firebase CLI et s'être connecté avec `firebase login`) :
 
 ```bash
 dart pub global activate flutterfire_cli
 flutterfire configure
 ```
 
-Dans la console Firebase, créer une base Firestore (en mode test pour le TP) puis ajouter :
+Puis, dans la console Firebase, créer une base Firestore (en mode test pour le TP) et ajouter :
 - la collection `users` avec les documents `user1` et `user2` (voir le modèle de données ci-dessus) ;
 - la collection `activities` avec quelques activités (le champ `image` contient l'URL d'une image).
 
@@ -210,6 +278,8 @@ Points d'attention lors de la saisie dans la console :
 - en mode test, les règles Firestore expirent au bout de 30 jours : si l'application ne charge plus rien, il faut les prolonger dans l'onglet **Règles**.
 
 ### Lancement
+
+Depuis la racine du dépôt, avec un téléphone ou un émulateur Android branché :
 
 ```bash
 flutter pub get
@@ -226,12 +296,14 @@ Le premier lancement prend quelques minutes (compilation Gradle), les suivants s
 
 ### Dépendances principales
 
-| Package | Rôle |
-|---|---|
-| `firebase_core` | initialisation de Firebase |
-| `cloud_firestore` | lecture / écriture dans la base Firestore |
-| `image_picker` | choix d'une image dans la galerie (US#6) |
-| `google_mlkit_image_labeling` | détection des labels de l'image sur le téléphone (US#6) |
+| Package | Version | Rôle |
+|---|---|---|
+| `firebase_core` | 5.2.0 | initialisation de Firebase |
+| `cloud_firestore` | 7.2.0 | lecture / écriture dans la base Firestore |
+| `image_picker` | 1.2.4 | choix d'une image dans la galerie (US#6) |
+| `google_mlkit_image_labeling` | 1.0.3 | détection des labels de l'image sur le téléphone (US#6) |
+
+Versions indiquées dans `pubspec.yaml` (`^5.2.0`, etc.) et réellement utilisées d'après `pubspec.lock`.
 
 ---
 
@@ -243,6 +315,10 @@ Le premier lancement prend quelques minutes (compilation Gradle), les suivants s
 - L'application a été pensée et testée pour Android uniquement.
 - En cas d'échec de connexion, seul un message est affiché dans la console : c'est le minimum demandé par le critère d'acceptance #5 de l'US#1, il n'y a pas de message à l'écran.
 - Une même activité ne peut être qu'une seule fois dans le panier : l'ajouter à nouveau ne crée pas de doublon.
+- Le panier garde une copie de l'image, du titre, du lieu et du prix au moment de l'ajout : si une activité est modifiée ensuite dans `activities`, le panier n'est pas mis à jour.
+- Dans le formulaire d'ajout d'activité, si un champ est vide, rien n'est enregistré et le message n'apparaît que dans la console, pas à l'écran.
+- L'anniversaire est un simple champ texte (pas de sélecteur de date ni de vérification du format).
+- Les activités sont lues telles quelles depuis Firestore : si `maxPeople` ou `price` est saisi en texte au lieu d'un nombre dans la console, la liste ne peut pas s'afficher correctement.
 - Les images ajoutées depuis l'application sont stockées en base64 dans Firestore (voir US#6), ce qui limite leur taille.
 
 ---
@@ -277,18 +353,18 @@ Captures prises sur le OnePlus 10, connecté avec `user1`.
 
 | US | Scénario | Résultat |
 |---|---|---|
-| US#1 | Connexion avec `user1` / `password1` puis `user2` / `password2` | ✅ redirection vers la liste des activités |
-| US#1 | Connexion avec un mauvais mot de passe | ✅ on reste sur la page, `Connexion refusée pour "user1"` dans la console |
-| US#2 | Affichage de la liste depuis Firestore (image, titre, lieu, prix) | ✅ |
-| US#2 | L'onglet courant est coloré différemment (orange) | ✅ |
-| US#3 | Clic sur une activité : image, titre, catégorie, lieu, nombre de personnes max, prix | ✅ |
-| US#3 | « Ajouter au panier » | ✅ message « Ajouté au panier », activité visible dans le panier |
-| US#3 | « Retour » | ✅ retour à la liste |
-| US#4 | Panier avec 2 activités (10 € + 45 €) | ✅ total affiché : 55,00 € |
-| US#4 | Suppression d'une activité avec la croix | ✅ l'activité disparaît, total mis à jour (10,00 €) |
-| US#4 | Panier de `user2` | ✅ vide : chaque utilisateur a son propre panier |
-| US#5 | Affichage du profil de `user1` puis de `user2` | ✅ données correctes, login non modifiable |
-| US#5 | Modification de la ville + « Valider », changement d'onglet puis retour | ✅ message « Profil enregistré », la valeur est conservée en base |
-| US#5 | « Se déconnecter » | ✅ retour à la page de login |
-| US#6 | Bouton « Ajouter une activité » sur le profil | ✅ ouverture du formulaire |
-| US#6 | Choix d'une image dans la galerie | ✅ catégorie remplie automatiquement par ML Kit (voir [tableau des images testées](#images-utilisées-pour-tester-lia)) |
+| US#1 | Connexion avec `user1` / `password1` puis `user2` / `password2` | OK : redirection vers la liste des activités |
+| US#1 | Connexion avec un mauvais mot de passe | OK : on reste sur la page, `Connexion refusée pour "user1"` dans la console |
+| US#2 | Affichage de la liste depuis Firestore (image, titre, lieu, prix) | OK |
+| US#2 | L'onglet courant est coloré différemment (orange) | OK |
+| US#3 | Clic sur une activité : image, titre, catégorie, lieu, nombre de personnes max, prix | OK |
+| US#3 | « Ajouter au panier » | OK : message « Ajouté au panier », activité visible dans le panier |
+| US#3 | « Retour » | OK : retour à la liste |
+| US#4 | Panier avec 2 activités (10 € + 45 €) | OK : total affiché 55.00 € |
+| US#4 | Suppression d'une activité avec la croix | OK : l'activité disparaît, total mis à jour (10.00 €) |
+| US#4 | Panier de `user2` | OK : panier vide, chaque utilisateur a son propre panier |
+| US#5 | Affichage du profil de `user1` puis de `user2` | OK : données correctes, login non modifiable |
+| US#5 | Modification de la ville + « Valider », changement d'onglet puis retour | OK : message « Profil enregistré », la valeur est conservée en base |
+| US#5 | « Se déconnecter » | OK : retour à la page de login |
+| US#6 | Bouton « Ajouter une activité » sur le profil | OK : ouverture du formulaire |
+| US#6 | Choix d'une image dans la galerie | OK : catégorie remplie automatiquement par ML Kit (voir [tableau des images testées](#images-utilisées-pour-tester-lia)) |
